@@ -1,0 +1,27 @@
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+.trae/
+
+# Testing
+.pytest_cache/
+coverage.xml
+htmlcov/
+
+# Logs
+*.log
