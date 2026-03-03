@@ -1,0 +1,5 @@
+- [x] `ResilienceManager` class is implemented with `get_or_create_circuit_breaker`.
+- [x] `LLMStrategy` uses `ResilienceManager` to get its `CircuitBreaker`.
+- [x] Tests confirm that multiple instances of `LLMStrategy` with the same name share the same `CircuitBreaker`.
+- [x] Tests confirm that different `LLMStrategy` names have different `CircuitBreaker` instances.
+- [x] Tests confirm that `ResilienceManager.reset()` clears or resets breakers.

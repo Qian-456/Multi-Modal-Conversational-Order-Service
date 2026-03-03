@@ -1,0 +1,5 @@
+- [x] `chat_bot` signature is `async def chat_bot(state, config)`.
+- [x] `LLMStrategy.aexecute` signature accepts `config`.
+- [x] `LLMClient.agenerate` signature accepts `config`.
+- [x] `llm.ainvoke` is called with `config`.
+- [x] Tests pass with mock config.

@@ -1,0 +1,8 @@
+langgraph
+langchain
+langchain-community
+dashscope
+pydantic
+pytest
+python-dotenv
+langgraph-checkpoint-sqlite
