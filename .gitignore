@@ -5,6 +5,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
+1.py
 
 # Database
 *.db
