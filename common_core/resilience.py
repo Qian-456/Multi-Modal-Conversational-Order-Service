@@ -5,7 +5,8 @@ import asyncio
 from typing import Dict, Optional
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 
-logger = logging.getLogger(__name__)
+from .config import settings
+from .logger import logger
 
 class CircuitBreakerOpenException(Exception):
     """Exception raised when the circuit breaker is open."""

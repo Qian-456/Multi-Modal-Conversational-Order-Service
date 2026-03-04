@@ -6,3 +6,8 @@ pydantic
 pytest
 python-dotenv
 langgraph-checkpoint-sqlite
+aiosqlite
+tenacity
+pydantic-settings
+loguru
+aioconsole

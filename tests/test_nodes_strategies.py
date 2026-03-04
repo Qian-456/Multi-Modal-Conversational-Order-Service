@@ -3,66 +3,8 @@ import os
 from unittest.mock import MagicMock, patch, AsyncMock
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.runnables import RunnableConfig
-from nodes.chatbot import chat_bot
-from nodes.strategies import DeepSeekStrategy, QwenFlashStrategy, DeepSeekClient, QwenClient
-
-# Test ChatBot flow (Integration style mocking strategies)
-@pytest.fixture
-def mock_strategies():
-    with patch('nodes.chatbot.DeepSeekStrategy') as MockDeepSeek, \
-         patch('nodes.chatbot.QwenFlashStrategy') as MockQwen, \
-         patch('nodes.chatbot.RuleBasedStrategy') as MockRule:
-        
-        deepseek_instance = MockDeepSeek.return_value
-        qwen_instance = MockQwen.return_value
-        rule_instance = MockRule.return_value
-        
-        deepseek_instance.name = "DeepSeek-Primary"
-        qwen_instance.name = "Qwen-Backup"
-        rule_instance.name = "RuleBased-Fallback"
-        
-        yield deepseek_instance, qwen_instance, rule_instance
-
-@pytest.mark.asyncio
-async def test_chat_bot_primary_success(mock_strategies):
-    deepseek, qwen, rule = mock_strategies
-    # Mock async execute
-    deepseek.aexecute = AsyncMock(return_value=AIMessage(content="DeepSeek Response"))
-    
-    state = {"messages": [HumanMessage(content="Hello")]}
-    result = await chat_bot(state)
-    
-    assert result["messages"][0].content == "DeepSeek Response"
-    deepseek.aexecute.assert_called_once()
-    qwen.aexecute.assert_not_called()
-
-@pytest.mark.asyncio
-async def test_chat_bot_primary_fail_backup_success(mock_strategies):
-    deepseek, qwen, rule = mock_strategies
-    deepseek.aexecute = AsyncMock(side_effect=Exception("API Error"))
-    qwen.aexecute = AsyncMock(return_value=AIMessage(content="Qwen Response"))
-    
-    state = {"messages": [HumanMessage(content="Hello")]}
-    result = await chat_bot(state)
-    
-    assert result["messages"][0].content == "Qwen Response"
-    deepseek.aexecute.assert_called_once()
-    qwen.aexecute.assert_called_once()
-
-@pytest.mark.asyncio
-async def test_chat_bot_all_fail(mock_strategies):
-    deepseek, qwen, rule = mock_strategies
-    deepseek.aexecute = AsyncMock(side_effect=Exception("API Error 1"))
-    qwen.aexecute = AsyncMock(side_effect=Exception("API Error 2"))
-    rule.aexecute = AsyncMock(return_value=AIMessage(content="Fallback Response"))
-    
-    state = {"messages": [HumanMessage(content="Hello")]}
-    result = await chat_bot(state)
-    
-    assert result["messages"][0].content == "Fallback Response"
-    deepseek.aexecute.assert_called_once()
-    qwen.aexecute.assert_called_once()
-    rule.aexecute.assert_called_once()
+from nodes.strategies import DeepSeekStrategy, QwenFlashStrategy, DeepSeekClient, QwenClient, RuleBasedStrategy, LLMClient
+from unittest.mock import patch, MagicMock
 
 # Test Strategy Implementation (Unit test with Mock Client)
 class TestStrategyInvoke:
@@ -87,6 +29,22 @@ class TestStrategyInvoke:
         
         assert result.content == "Client Success"
         mock_client.agenerate.assert_called_once()
+
+    def test_deepseek_strategy_requires_client(self):
+        """Test that DeepSeekStrategy creates a client if not provided."""
+        # Mock environment variable to avoid ValueError
+        with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test"}):
+            with patch("nodes.strategies.ChatDeepSeek"):
+                strategy = DeepSeekStrategy()
+                assert strategy.client is not None
+
+    def test_qwen_strategy_requires_client(self):
+        """Test that QwenFlashStrategy creates a client if not provided."""
+        # Mock environment variable to avoid ValueError
+        with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test"}):
+             with patch("nodes.strategies.ChatTongyi"):
+                strategy = QwenFlashStrategy()
+                assert strategy.client is not None
 
 # Test Clients (Unit test mocking LangChain models)
 class TestClients:

@@ -4,11 +4,8 @@ from langchain_core.messages import BaseMessage, AIMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.prebuilt import ToolNode
 from tools import query_order
-from .strategies import DeepSeekStrategy, QwenFlashStrategy, RuleBasedStrategy
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from common_core.logger import logger
 
 # Define tools
 tools = [query_order]
@@ -23,13 +20,11 @@ async def chat_bot(state: Dict[str, Any], config: Optional[RunnableConfig] = Non
         state: The current state of the graph.
         config: The RunnableConfig containing callbacks for streaming.
     """
-    # Initialize strategies
-    # In a production app, these might be singletons or injected
-    strategies = [
-        DeepSeekStrategy(),   # Primary: DeepSeek
-        QwenFlashStrategy(),  # Backup: Qwen-3.5-Flash
-        RuleBasedStrategy()   # Fallback: Static response
-    ]
+    # Retrieve strategies from config
+    strategies = config.get("configurable", {}).get("strategies") if config else None
+    
+    if not strategies:
+        raise ValueError("Strategies not configured in RunnableConfig")
     
     messages = state.get('messages', [])
     

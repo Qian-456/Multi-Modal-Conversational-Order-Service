@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 import os
 import logging
+import asyncio
 from typing import List, Optional
 from langchain_community.chat_models import ChatTongyi
 from langchain_deepseek import ChatDeepSeek
@@ -20,6 +21,11 @@ class LLMClient(ABC):
     @abstractmethod
     async def agenerate(self, messages: List[BaseMessage], tools: Optional[List] = None, config: Optional[RunnableConfig] = None) -> BaseMessage:
         """Async generate response from LLM."""
+        pass
+
+    @abstractmethod
+    async def aclose(self):
+        """Async close the client and release resources."""
         pass
 
 class DeepSeekClient(LLMClient):
@@ -46,6 +52,16 @@ class DeepSeekClient(LLMClient):
             llm = llm.bind_tools(tools)
         return await llm.ainvoke(messages, config=config)
 
+    async def aclose(self):
+        """Close the underlying LLM client."""
+        if hasattr(self.llm, "aclose"):
+            await self.llm.aclose()
+        elif hasattr(self.llm, "close"):
+            if asyncio.iscoroutinefunction(self.llm.close):
+                await self.llm.close()
+            else:
+                self.llm.close()
+
 class QwenClient(LLMClient):
     """Client for Qwen (DashScope) API."""
     def __init__(self):
@@ -69,6 +85,16 @@ class QwenClient(LLMClient):
         if tools:
             llm = llm.bind_tools(tools)
         return await llm.ainvoke(messages, config=config)
+
+    async def aclose(self):
+        """Close the underlying LLM client."""
+        if hasattr(self.llm, "aclose"):
+            await self.llm.aclose()
+        elif hasattr(self.llm, "close"):
+            if asyncio.iscoroutinefunction(self.llm.close):
+                await self.llm.close()
+            else:
+                self.llm.close()
 
 class LLMStrategy(ABC):
     """Abstract base class for LLM strategies."""

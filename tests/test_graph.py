@@ -11,8 +11,7 @@ import asyncio
 from graph import create_graph
 
 @pytest.mark.asyncio
-@patch('nodes.chatbot.DeepSeekStrategy')
-async def test_graph_flow_tool_call(MockDeepSeekStrategy):
+async def test_graph_flow_tool_call():
     # Setup DB
     db_file = "orders.db"
     if os.path.exists(db_file):
@@ -21,8 +20,8 @@ async def test_graph_flow_tool_call(MockDeepSeekStrategy):
     insert_test_order(db_file, "123", "shipped", "apple")
 
     # Mock Strategy
-    instance = MockDeepSeekStrategy.return_value
-    instance.name = "MockDeepSeek"
+    mock_strategy = MagicMock()
+    mock_strategy.name = "MockDeepSeek"
     
     # First response: Tool Call
     tool_call_msg = AIMessage(content="", tool_calls=[{"name": "query_order", "args": {"order_id": "123"}, "id": "call_1"}])
@@ -30,12 +29,13 @@ async def test_graph_flow_tool_call(MockDeepSeekStrategy):
     final_msg = AIMessage(content="Order is shipped.")
     
     # The aexecute method is called by chat_bot (async)
-    instance.aexecute = AsyncMock(side_effect=[tool_call_msg, final_msg])
+    mock_strategy.aexecute = AsyncMock(side_effect=[tool_call_msg, final_msg])
 
     app, conn = await create_graph(db_path=":memory:")
     
     inputs = {"messages": [HumanMessage(content="Check order 123")]}
-    config = {"configurable": {"thread_id": "test_thread"}}
+    # Inject mock strategy into config
+    config = {"configurable": {"thread_id": "test_thread", "strategies": [mock_strategy]}}
     
     result = await app.ainvoke(inputs, config=config)
     
@@ -55,17 +55,17 @@ async def test_graph_flow_tool_call(MockDeepSeekStrategy):
         os.remove(db_file)
 
 @pytest.mark.asyncio
-@patch('nodes.chatbot.DeepSeekStrategy')
-async def test_graph_flow_direct_answer(MockDeepSeekStrategy):
+async def test_graph_flow_direct_answer():
     # Mock Strategy
-    instance = MockDeepSeekStrategy.return_value
-    instance.name = "MockDeepSeek"
+    mock_strategy = MagicMock()
+    mock_strategy.name = "MockDeepSeek"
     # Mock async execute
-    instance.aexecute = AsyncMock(return_value=AIMessage(content="Hello there!"))
+    mock_strategy.aexecute = AsyncMock(return_value=AIMessage(content="Hello there!"))
 
     app, conn = await create_graph(db_path=":memory:")
     inputs = {"messages": [HumanMessage(content="Hi")]}
-    config = {"configurable": {"thread_id": "test_thread_2"}}
+    # Inject mock strategy into config
+    config = {"configurable": {"thread_id": "test_thread_2", "strategies": [mock_strategy]}}
     
     result = await app.ainvoke(inputs, config=config)
     
